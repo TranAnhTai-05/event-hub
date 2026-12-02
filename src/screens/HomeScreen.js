@@ -13,12 +13,15 @@ import {
 import { Ionicons, Feather } from '@expo/vector-icons';
 import { upcomingEvents } from '../events';
 
-export default function HomeScreen({ onOpenMenu, onEventPress, onMapPress, onEventsPress, onProfilePress }) {
+export default function HomeScreen({ onOpenMenu, onOpenSettings, onEventPress, onMapPress, onAddLocationPin, onEventsPress, onProfilePress }) {
   const [activeCategory, setActiveCategory] = useState(null);
+  const [searchQuery, setSearchQuery] = useState('');
   const [bandEvent, joMaloneEvent] = upcomingEvents;
-  const visibleEvents = activeCategory
-    ? upcomingEvents.filter((event) => event.category === activeCategory)
-    : upcomingEvents;
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const visibleEvents = upcomingEvents.filter((event) =>
+    (!activeCategory || event.category === activeCategory) &&
+    [event.title, event.location, event.category].some((value) => value?.toLowerCase().includes(normalizedQuery))
+  );
 
   // Danh sách các danh mục sự kiện
   const categories = [
@@ -29,12 +32,12 @@ export default function HomeScreen({ onOpenMenu, onEventPress, onMapPress, onEve
 
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="light-content" backgroundColor="#4A43EC" />
+      <StatusBar barStyle="light-content" backgroundColor="#453BE5" />
 
       {/* 1. PHẦN HEADER MÀU TÍM CONG */}
       <View style={styles.header}>
         <SafeAreaView>
-          {/* Hàng trên cùng: Nút 3 gạch (Mở menu), Địa chỉ, Chuông thông báo */}
+          {/* Hàng trên cùng: Menu, địa chỉ và cài đặt */}
           <View style={styles.topRow}>
             {/* Nút 3 gạch mở Menu White */}
             <TouchableOpacity onPress={onOpenMenu} style={styles.menuBtn} accessibilityRole="button" accessibilityLabel="Open menu">
@@ -50,11 +53,14 @@ export default function HomeScreen({ onOpenMenu, onEventPress, onMapPress, onEve
               <Text style={styles.locationMain}>New York, USA</Text>
             </View>
 
-            {/* Chuông thông báo */}
-            <View style={styles.bellBtn}>
-              <Ionicons name="notifications-outline" size={20} color="#FFFFFF" />
-              <View style={styles.bellDot} />
-            </View>
+            <TouchableOpacity
+              onPress={onOpenSettings}
+              style={styles.settingsButton}
+              accessibilityRole="button"
+              accessibilityLabel="Open settings"
+            >
+              <Ionicons name="settings-sharp" size={27} color="#FFFFFF" />
+            </TouchableOpacity>
           </View>
 
           {/* Hàng tìm kiếm: Ô nhập Search & nút Filters */}
@@ -63,9 +69,12 @@ export default function HomeScreen({ onOpenMenu, onEventPress, onMapPress, onEve
               <Ionicons name="search" size={20} color="#FFFFFF" />
               <View style={styles.searchDivider} />
               <TextInput
+                accessibilityLabel="Search events and venues"
                 placeholder="Search..."
                 placeholderTextColor="rgba(255, 255, 255, 0.6)"
                 style={styles.searchInput}
+                value={searchQuery}
+                onChangeText={setSearchQuery}
               />
             </View>
 
@@ -113,7 +122,7 @@ export default function HomeScreen({ onOpenMenu, onEventPress, onMapPress, onEve
         {/* Danh sách thẻ sự kiện lướt ngang */}
         {visibleEvents.length === 0 ? (
           <Text accessibilityLiveRegion="polite" style={styles.emptyEvents}>
-            No upcoming events in {activeCategory}.
+            {normalizedQuery ? 'No events match your search.' : `No upcoming events in ${activeCategory}.`}
           </Text>
         ) : (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20 }}>
@@ -223,12 +232,18 @@ export default function HomeScreen({ onOpenMenu, onEventPress, onMapPress, onEve
 
         {/* Nút cộng tròn màu xanh tím ở giữa */}
         <View style={styles.fabItem}>
-          <View style={styles.fabBtn}>
+          <TouchableOpacity
+            style={styles.fabBtn}
+            accessibilityRole="button"
+            accessibilityLabel="Add a pin at my current location"
+            onPress={onAddLocationPin}
+            activeOpacity={0.8}
+          >
             <Ionicons name="add" size={26} color="#FFFFFF" />
-          </View>
+          </TouchableOpacity>
         </View>
 
-        <TouchableOpacity style={styles.tabItem} onPress={onMapPress} activeOpacity={0.7}>
+        <TouchableOpacity style={styles.tabItem} accessibilityRole="button" accessibilityLabel="Map" onPress={onMapPress} activeOpacity={0.7}>
           <Ionicons name="location-outline" size={22} color="#747688" />
           <Text style={styles.tabLabel}>Map</Text>
         </TouchableOpacity>
@@ -254,10 +269,10 @@ const styles = StyleSheet.create({
   },
   container: {
     flex: 1,
-    backgroundColor: '#F8F9FE',
+    backgroundColor: '#F6F5FB',
   },
   header: {
-    backgroundColor: '#4A43EC',
+    backgroundColor: '#453BE5',
     borderBottomLeftRadius: 30,
     borderBottomRightRadius: 30,
     paddingBottom: 16,
@@ -268,12 +283,15 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 20,
     paddingTop: 10,
-    paddingBottom: 14,
+    paddingBottom: 8,
   },
   menuBtn: {
     padding: 6,
   },
   locationBox: {
+    position: 'absolute',
+    left: 68,
+    right: 68,
     alignItems: 'center',
   },
   locationSub: {
@@ -286,22 +304,20 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     marginTop: 2,
   },
-  bellBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: 'rgba(255, 255, 255, 0.15)',
+  settingsButton: {
+    width: 46,
+    height: 46,
+    borderRadius: 23,
+    backgroundColor: '#0785E8',
+    borderColor: '#2163D6',
+    borderWidth: 4,
     justifyContent: 'center',
     alignItems: 'center',
-  },
-  bellDot: {
-    position: 'absolute',
-    top: 8,
-    right: 8,
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: '#00F8FF',
+    shadowColor: '#15278D',
+    shadowOpacity: 0.45,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 6,
   },
   searchRow: {
     flexDirection: 'row',
@@ -379,7 +395,7 @@ const styles = StyleSheet.create({
     color: '#747688',
   },
   eventCard: {
-    width: 230,
+    width: 234,
     backgroundColor: '#FFFFFF',
     borderRadius: 16,
     padding: 10,
@@ -391,7 +407,7 @@ const styles = StyleSheet.create({
   },
   cardImageBox: {
     width: '100%',
-    height: 130,
+    height: 132,
     borderRadius: 12,
     overflow: 'hidden',
   },

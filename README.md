@@ -8,6 +8,7 @@
 - Ba màn hình onboarding, có nút **Skip**, **Next** và **Start**.
 - Màn hình đăng nhập với email, mật khẩu, ghi nhớ đăng nhập và liên kết sang đăng ký.
 - Màn hình đăng ký với kiểm tra thông tin cơ bản và quay lại đăng nhập sau khi đăng ký thành công.
+- Tìm kiếm sự kiện theo tên, địa điểm hoặc danh mục; bản đồ hỗ trợ tìm địa điểm.
 - Các nút Google/Facebook hiện mới là giao diện minh hoạ; chưa kết nối dịch vụ xác thực.
 
 ## Công nghệ

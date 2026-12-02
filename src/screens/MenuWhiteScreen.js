@@ -11,7 +11,7 @@ import {
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import HomeScreen from './HomeScreen';
 
-export default function MenuWhiteScreen({ onClose, onSelect, displayName }) {
+export default function MenuWhiteScreen({ onClose, onSelect, displayName, unreadCount }) {
   // Danh sách các mục trong Menu
   const menuItems = [
     { id: 'profile', label: 'My Profile', icon: 'person-outline' },
@@ -49,6 +49,11 @@ export default function MenuWhiteScreen({ onClose, onSelect, displayName }) {
             >
               <View style={styles.iconBox}>
                 <Ionicons name={item.icon} size={22} color="#747688" />
+                {item.id === 'messages' && unreadCount > 0 && (
+                  <View style={styles.unreadBadge}>
+                    <Text style={styles.unreadCount}>{unreadCount}</Text>
+                  </View>
+                )}
               </View>
               <Text style={styles.menuLabel}>{item.label}</Text>
             </TouchableOpacity>
@@ -84,6 +89,8 @@ export default function MenuWhiteScreen({ onClose, onSelect, displayName }) {
 }
 
 const styles = StyleSheet.create({
+  unreadBadge: { position: 'absolute', top: -4, right: -4, minWidth: 16, height: 16, borderRadius: 8, backgroundColor: '#FA6A55', alignItems: 'center', justifyContent: 'center' },
+  unreadCount: { color: '#FFFFFF', fontSize: 10, fontWeight: '700' },
   container: {
     flex: 1,
     backgroundColor: '#FFFFFF',

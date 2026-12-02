@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { Platform, StyleSheet, View } from 'react-native';
 import SplashScreen from './src/screens/SplashScreen';
 import Onboarding1Screen from './src/screens/Onboarding1Screen';
 import Onboarding2Screen from './src/screens/Onboarding2Screen';
@@ -15,7 +15,9 @@ import MapViewScreen from './src/screens/MapViewScreen';
 import EventsScreen from './src/screens/EventsScreen';
 import ProfileScreen from './src/screens/ProfileScreen';
 import MenuInfoScreen from './src/screens/MenuInfoScreen';
-import { upcomingEvents } from './src/events';
+import MessagesScreen from './src/screens/MessagesScreen';
+import { demoMessages } from './src/demoMessages';
+import { demoBookmarkIds, upcomingEvents } from './src/events';
 
 export default function App() {
   // Luôn khởi đầu từ màn hình Splash theo đúng trình tự từ đầu đến cuối
@@ -25,8 +27,18 @@ export default function App() {
   const [eventDetails, setEventDetails] = useState(null);
   const [profileBackScreen, setProfileBackScreen] = useState('home');
   const [menuPage, setMenuPage] = useState(null);
-  const [bookmarkedIds, setBookmarkedIds] = useState([]);
+  const [menuPageBackScreen, setMenuPageBackScreen] = useState('menuWhite');
+  const [bookmarkedIds, setBookmarkedIds] = useState(demoBookmarkIds);
+  const [readMessageIds, setReadMessageIds] = useState([]);
+  const [pinLocationOnMapOpen, setPinLocationOnMapOpen] = useState(false);
   const profileName = registeredUser?.email === profileEmail ? registeredUser?.fullName : undefined;
+
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined') return;
+    const color = currentScreen === 'home' ? '#453BE5' : '#FFFFFF';
+    document.documentElement.style.setProperty('--eventhub-top-color', color);
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', color);
+  }, [currentScreen]);
 
   const openEvent = (event = upcomingEvents[0], backScreen) => {
     setEventDetails({ event, backScreen });
@@ -40,7 +52,8 @@ export default function App() {
 
   const signOut = () => {
     setProfileEmail('');
-    setBookmarkedIds([]);
+    setBookmarkedIds(demoBookmarkIds);
+    setReadMessageIds([]);
     setCurrentScreen('signin');
   };
 
@@ -50,9 +63,14 @@ export default function App() {
     } else if (item === 'profile') {
       openProfile('menuWhite');
     } else {
-      setMenuPage(item);
-      setCurrentScreen('menuPage');
+      openMenuPage(item, 'menuWhite');
     }
+  };
+
+  const openMenuPage = (page, backScreen) => {
+    setMenuPage(page);
+    setMenuPageBackScreen(backScreen);
+    setCurrentScreen('menuPage');
   };
 
   const toggleBookmark = (eventId) => {
@@ -147,10 +165,15 @@ export default function App() {
       {currentScreen === 'home' && (
         <HomeScreen
           onOpenMenu={() => setCurrentScreen('menuWhite')}
+          onOpenSettings={() => openMenuPage('settings', 'home')}
           onEventPress={(event) => openEvent(event, 'home')}
           onEventsPress={() => setCurrentScreen('events')}
           onProfilePress={() => openProfile('home')}
           onMapPress={() => setCurrentScreen('mapView')}
+          onAddLocationPin={() => {
+            setPinLocationOnMapOpen(true);
+            setCurrentScreen('mapView');
+          }}
         />
       )}
 
@@ -160,6 +183,7 @@ export default function App() {
           onClose={() => setCurrentScreen('home')}
           onSelect={selectMenuItem}
           displayName={profileName || profileEmail}
+          unreadCount={demoMessages.length - readMessageIds.length}
         />
       )}
 
@@ -177,7 +201,11 @@ export default function App() {
       {currentScreen === 'mapView' && (
         <MapViewScreen
           onBack={() => setCurrentScreen('home')}
-          onEventPress={() => openEvent(undefined, 'mapView')}
+          onEventPress={(event) => openEvent(event, 'mapView')}
+          bookmarkedIds={bookmarkedIds}
+          onToggleBookmark={toggleBookmark}
+          pinLocationOnOpen={pinLocationOnMapOpen}
+          onPinLocationHandled={() => setPinLocationOnMapOpen(false)}
         />
       )}
 
@@ -202,15 +230,23 @@ export default function App() {
           title={menuPage === 'calendar' ? 'Calendar' : 'Bookmark'}
           heading={menuPage === 'calendar' ? 'Event schedule' : 'Saved events'}
           events={menuPage === 'calendar' ? upcomingEvents : upcomingEvents.filter((event) => bookmarkedIds.includes(event.id))}
-          onBack={() => setCurrentScreen('menuWhite')}
+          onBack={() => setCurrentScreen(menuPageBackScreen)}
           onEventPress={(event) => openEvent(event, 'menuPage')}
         />
       )}
 
-      {currentScreen === 'menuPage' && menuPage !== 'calendar' && menuPage !== 'bookmark' && (
+      {currentScreen === 'menuPage' && menuPage === 'messages' && (
+        <MessagesScreen
+          readIds={readMessageIds}
+          onRead={(id) => setReadMessageIds((current) => current.includes(id) ? current : [...current, id])}
+          onBack={() => setCurrentScreen(menuPageBackScreen)}
+        />
+      )}
+
+      {currentScreen === 'menuPage' && !['calendar', 'bookmark', 'messages'].includes(menuPage) && (
         <MenuInfoScreen
           page={menuPage}
-          onBack={() => setCurrentScreen('menuWhite')}
+          onBack={() => setCurrentScreen(menuPageBackScreen)}
           onProfilePress={() => openProfile('menuPage')}
         />
       )}
